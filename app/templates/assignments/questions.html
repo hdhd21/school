@@ -47,7 +47,7 @@
 </div>
 
 <ul class="list-group">
-  {% for q in assignment.questions|sort(attribute='order_index') %}
+  {% for q in questions_sorted %}
     <li class="list-group-item">
       <form method="post" action="{{ url_for('assignments.update_question', assignment_id=assignment.id, question_id=q.id) }}">
         <div class="d-flex justify-content-between align-items-start">

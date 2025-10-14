@@ -80,6 +80,11 @@ def create_assignment_for_lesson(lesson_id):
 def assignment_detail(assignment_id):
     assignment = Assignment.query.get_or_404(assignment_id)
     course = assignment.course
+    # Sort questions with None order_index last, then by id
+    questions_sorted = sorted(
+        list(assignment.questions),
+        key=lambda q: (q.order_index is None, q.order_index or 0, q.id),
+    )
 
     if request.method == 'POST' and getattr(current_user, 'role', None) == Role.STUDENT:
         if assignment.questions:
@@ -134,6 +139,7 @@ def assignment_detail(assignment_id):
         course=course,
         submissions=submissions,
         submission_scores=submission_scores,
+        questions_sorted=questions_sorted,
     )
 
 
@@ -146,7 +152,11 @@ def manage_questions(assignment_id: int):
         flash('صلاحيات غير كافية', 'warning')
         return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
     assignment = Assignment.query.get_or_404(assignment_id)
-    return render_template('assignments/questions.html', assignment=assignment)
+    questions_sorted = sorted(
+        list(assignment.questions),
+        key=lambda q: (q.order_index is None, q.order_index or 0, q.id),
+    )
+    return render_template('assignments/questions.html', assignment=assignment, questions_sorted=questions_sorted)
 
 
 @assignments_bp.route('/<int:assignment_id>/questions/create', methods=['POST'])

@@ -10,7 +10,7 @@
 {% if current_user.role == 'student' %}
   <form method="post" class="mt-3">
     {% if assignment.questions %}
-      {% for q in assignment.questions|sort(attribute='order_index') %}
+      {% for q in questions_sorted %}
         <div class="mb-3">
           <div class="fw-bold">{{ loop.index }}. {{ q.text }}</div>
           {% for c in q.choices %}
