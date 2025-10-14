@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>الإعلانات</h3>
+  {% if current_user.role in ['teacher', 'admin'] %}
+    <a class="btn btn-primary" href="{{ url_for('announcements.create_announcement') }}">إعلان جديد</a>
+  {% endif %}
+</div>
+<ul class="list-group">
+  {% for a in announcements %}
+    <li class="list-group-item">
+      <div class="d-flex justify-content-between">
+        <div>
+          <strong>{{ a.title }}</strong>
+          {% if a.course %}
+            <span class="badge text-bg-info">{{ a.course.title }}</span>
+          {% else %}
+            <span class="badge text-bg-secondary">عام</span>
+          {% endif %}
+          <div class="text-muted">{{ a.body }}</div>
+        </div>
+      </div>
+    </li>
+  {% else %}
+    <li class="list-group-item">لا توجد إعلانات</li>
+  {% endfor %}
+</ul>
+{% endblock %}

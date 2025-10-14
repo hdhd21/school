@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>إدارة أسئلة الواجب: {{ assignment.title }}</h3>
+<p class="text-muted">المقرر: {{ assignment.course.title }}</p>
+
+<div class="card mb-4">
+  <div class="card-header">إضافة سؤال</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('assignments.create_question', assignment_id=assignment.id) }}">
+      <div class="row g-3">
+        <div class="col-md-12">
+          <label class="form-label">نص السؤال</label>
+          <textarea name="text" class="form-control" rows="2" required></textarea>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">النوع</label>
+          <select name="qtype" class="form-select">
+            <option value="mcq">اختيار من متعدد</option>
+            <option value="tf">صواب/خطأ</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">الترتيب</label>
+          <input name="order_index" type="number" class="form-control">
+        </div>
+        <div class="col-md-12" id="mcq-block">
+          <label class="form-label">خيارات (سطر لكل خيار، الأول صحيح افتراضيًا)</label>
+          <textarea name="choices" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="col-md-12 d-none" id="tf-block">
+          <label class="form-label">الإجابة الصحيحة</label>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="tf_correct" id="tf_true" value="true" checked>
+            <label class="form-check-label" for="tf_true">صواب</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="tf_correct" id="tf_false" value="false">
+            <label class="form-check-label" for="tf_false">خطأ</label>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3">
+        <button class="btn btn-success">إضافة</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<ul class="list-group">
+  {% for q in questions_sorted %}
+    <li class="list-group-item">
+      <form method="post" action="{{ url_for('assignments.update_question', assignment_id=assignment.id, question_id=q.id) }}">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1 me-3">
+            <div class="mb-2">
+              <label class="form-label">نص السؤال</label>
+              <textarea name="text" class="form-control" rows="2">{{ q.text }}</textarea>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label">النوع</label>
+                <select name="qtype" class="form-select">
+                  <option value="mcq" {% if q.qtype=='mcq' %}selected{% endif %}>اختيار من متعدد</option>
+                  <option value="tf" {% if q.qtype=='tf' %}selected{% endif %}>صواب/خطأ</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">الترتيب</label>
+                <input name="order_index" type="number" value="{{ q.order_index }}" class="form-control">
+              </div>
+            </div>
+            {% if q.qtype == 'mcq' %}
+              <div class="mt-3">
+                <label class="form-label">الخيارات</label>
+                <ul class="list-group">
+                  {% for c in q.choices %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                      <span>
+                        {% if c.is_correct %}
+                          <span class="badge text-bg-success">صحيح</span>
+                        {% endif %}
+                        {{ c.text }}
+                      </span>
+                      <span>
+                        <form method="post" action="{{ url_for('assignments.toggle_choice_correct', assignment_id=assignment.id, choice_id=c.id) }}" class="d-inline">
+                          <button class="btn btn-sm btn-outline-success">تبديل الصحيحة</button>
+                        </form>
+                        <form method="post" action="{{ url_for('assignments.delete_choice', assignment_id=assignment.id, choice_id=c.id) }}" class="d-inline ms-2">
+                          <button class="btn btn-sm btn-outline-danger">حذف</button>
+                        </form>
+                      </span>
+                    </li>
+                  {% else %}
+                    <li class="list-group-item">لا توجد خيارات</li>
+                  {% endfor %}
+                </ul>
+                <form method="post" action="{{ url_for('assignments.add_choice', assignment_id=assignment.id, question_id=q.id) }}" class="mt-2 d-flex gap-2">
+                  <input name="text" class="form-control" placeholder="نص الخيار">
+                  <div class="form-check d-flex align-items-center">
+                    <input class="form-check-input" type="checkbox" name="is_correct" id="is_correct_{{ q.id }}">
+                    <label class="form-check-label ms-1" for="is_correct_{{ q.id }}">صحيح</label>
+                  </div>
+                  <button class="btn btn-sm btn-primary">إضافة خيار</button>
+                </form>
+              </div>
+            {% else %}
+              <div class="mt-3">
+                <p class="text-muted">هذا سؤال صواب/خطأ. الخيارات ثابته ويمكن تعيين الصحيح من نموذج الإنشاء.</p>
+              </div>
+            {% endif %}
+          </div>
+          <div>
+            <button class="btn btn-primary">حفظ</button>
+          </div>
+        </div>
+      </form>
+      <form method="post" action="{{ url_for('assignments.delete_question', assignment_id=assignment.id, question_id=q.id) }}" class="mt-2">
+        <button class="btn btn-outline-danger btn-sm">حذف السؤال</button>
+      </form>
+    </li>
+  {% else %}
+    <li class="list-group-item">لا توجد أسئلة بعد</li>
+  {% endfor %}
+</ul>
+
+<script>
+const qtypeSelect = document.querySelector('select[name="qtype"]');
+const mcqBlock = document.getElementById('mcq-block');
+const tfBlock = document.getElementById('tf-block');
+function toggleBlocks(){
+  if(!qtypeSelect) return;
+  if(qtypeSelect.value === 'tf'){
+    mcqBlock.classList.add('d-none');
+    tfBlock.classList.remove('d-none');
+  } else {
+    tfBlock.classList.add('d-none');
+    mcqBlock.classList.remove('d-none');
+  }
+}
+if(qtypeSelect){
+  qtypeSelect.addEventListener('change', toggleBlocks);
+  toggleBlocks();
+}
+</script>
+{% endblock %}
