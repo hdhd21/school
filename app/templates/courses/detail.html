@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>{{ course.title }}</h3>
+  {% if current_user.role == 'teacher' %}
+    <a class="btn btn-primary" href="{{ url_for('assignments.create_assignment', course_id=course.id) }}">إنشاء واجب</a>
+  {% endif %}
+</div>
+<p class="text-muted">{{ course.description }}</p>
+<div class="my-3">
+  {% if not enrolled and current_user.role == 'student' %}
+  <form method="post" action="{{ url_for('courses.enroll', course_id=course.id) }}">
+    <button class="btn btn-success">تسجيل في المقرر</button>
+  </form>
+  {% endif %}
+</div>
+<div class="my-4">
+  <h5>الواجبات</h5>
+  <a href="{{ url_for('assignments.list_assignments', course_id=course.id) }}">عرض جميع الواجبات</a>
+</div>
+{% endblock %}

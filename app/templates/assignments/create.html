@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>إنشاء واجب - {{ course.title }}</h3>
+<form method="post">
+  <div class="mb-3">
+    <label class="form-label">عنوان الواجب</label>
+    <input name="title" class="form-control" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">الوصف</label>
+    <textarea name="description" class="form-control" rows="4"></textarea>
+  </div>
+  <button class="btn btn-success">حفظ</button>
+</form>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>واجبات المقرر: {{ course.title }}</h3>
+{% if current_user.role == 'teacher' %}
+  <a class="btn btn-primary mb-3" href="{{ url_for('assignments.create_assignment', course_id=course.id) }}">إنشاء واجب</a>
+{% endif %}
+<ul class="list-group">
+  {% for a in assignments %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ a.title }}</span>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('assignments.assignment_detail', assignment_id=a.id) }}">تفاصيل</a>
+    </li>
+  {% else %}
+    <li class="list-group-item">لا توجد واجبات بعد</li>
+  {% endfor %}
+</ul>
+{% endblock %}
