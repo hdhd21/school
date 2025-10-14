@@ -137,6 +137,155 @@ def assignment_detail(assignment_id):
     )
 
 
+# ============ Questions Management (Teachers only) ============
+
+@assignments_bp.route('/<int:assignment_id>/questions')
+@login_required
+def manage_questions(assignment_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    assignment = Assignment.query.get_or_404(assignment_id)
+    return render_template('assignments/questions.html', assignment=assignment)
+
+
+@assignments_bp.route('/<int:assignment_id>/questions/create', methods=['POST'])
+@login_required
+def create_question(assignment_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    assignment = Assignment.query.get_or_404(assignment_id)
+    text = request.form.get('text', '').strip()
+    qtype = request.form.get('qtype', 'mcq')
+    order_index = request.form.get('order_index', type=int)
+    if not text:
+        flash('النص مطلوب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment.id))
+    q = Question(assignment_id=assignment.id, text=text, qtype=qtype, order_index=order_index)
+    db.session.add(q)
+    db.session.flush()
+
+    if qtype == 'tf':
+        true_correct = request.form.get('tf_correct', 'true') == 'true'
+        db.session.add(Choice(question_id=q.id, text='صواب', is_correct=true_correct))
+        db.session.add(Choice(question_id=q.id, text='خطأ', is_correct=not true_correct))
+    else:
+        # mcq: optional initial choices via textarea
+        choices_text = request.form.get('choices', '').strip()
+        if choices_text:
+            for idx, line in enumerate(choices_text.splitlines()):
+                line = line.strip()
+                if not line:
+                    continue
+                is_correct = (idx == 0)  # first option correct by default
+                db.session.add(Choice(question_id=q.id, text=line, is_correct=is_correct))
+
+    db.session.commit()
+    flash('تم إنشاء السؤال', 'success')
+    return redirect(url_for('assignments.manage_questions', assignment_id=assignment.id))
+
+
+@assignments_bp.route('/<int:assignment_id>/questions/<int:question_id>/update', methods=['POST'])
+@login_required
+def update_question(assignment_id: int, question_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    q = Question.query.get_or_404(question_id)
+    if q.assignment_id != assignment_id:
+        flash('السؤال غير تابع لهذا الواجب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+    q.text = request.form.get('text', q.text)
+    qtype = request.form.get('qtype')
+    if qtype in ('mcq', 'tf'):
+        q.qtype = qtype
+    q.order_index = request.form.get('order_index', type=int)
+    db.session.commit()
+    flash('تم تحديث السؤال', 'success')
+    return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+
+
+@assignments_bp.route('/<int:assignment_id>/questions/<int:question_id>/delete', methods=['POST'])
+@login_required
+def delete_question(assignment_id: int, question_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    q = Question.query.get_or_404(question_id)
+    if q.assignment_id != assignment_id:
+        flash('السؤال غير تابع لهذا الواجب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+    # delete choices first
+    for c in list(q.choices):
+        db.session.delete(c)
+    db.session.delete(q)
+    db.session.commit()
+    flash('تم حذف السؤال', 'success')
+    return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+
+
+@assignments_bp.route('/<int:assignment_id>/questions/<int:question_id>/choices/add', methods=['POST'])
+@login_required
+def add_choice(assignment_id: int, question_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    q = Question.query.get_or_404(question_id)
+    if q.assignment_id != assignment_id:
+        flash('السؤال غير تابع لهذا الواجب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+    text = request.form.get('text', '').strip()
+    is_correct = bool(request.form.get('is_correct'))
+    if not text:
+        flash('نص الخيار مطلوب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+    # If MCQ and marking this correct, optionally unset others (single-correct behavior)
+    if q.qtype == 'mcq' and is_correct:
+        for c in q.choices:
+            c.is_correct = False
+    db.session.add(Choice(question_id=q.id, text=text, is_correct=is_correct))
+    db.session.commit()
+    flash('تم إضافة خيار', 'success')
+    return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+
+
+@assignments_bp.route('/<int:assignment_id>/choices/<int:choice_id>/delete', methods=['POST'])
+@login_required
+def delete_choice(assignment_id: int, choice_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    choice = Choice.query.get_or_404(choice_id)
+    if choice.question.assignment_id != assignment_id:
+        flash('الخيار غير تابع لهذا الواجب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+    db.session.delete(choice)
+    db.session.commit()
+    flash('تم حذف الخيار', 'success')
+    return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+
+
+@assignments_bp.route('/<int:assignment_id>/choices/<int:choice_id>/toggle', methods=['POST'])
+@login_required
+def toggle_choice_correct(assignment_id: int, choice_id: int):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('assignments.assignment_detail', assignment_id=assignment_id))
+    choice = Choice.query.get_or_404(choice_id)
+    if choice.question.assignment_id != assignment_id:
+        flash('الخيار غير تابع لهذا الواجب', 'warning')
+        return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+    q = choice.question
+    if q.qtype == 'mcq' and not choice.is_correct:
+        for c in q.choices:
+            c.is_correct = False
+    choice.is_correct = not choice.is_correct
+    db.session.commit()
+    flash('تم تحديث الإجابة الصحيحة', 'success')
+    return redirect(url_for('assignments.manage_questions', assignment_id=assignment_id))
+
+
 @assignments_bp.route('/generate-from-lesson/<int:lesson_id>', methods=['POST'])
 @login_required
 def generate_assignment_from_lesson(lesson_id):

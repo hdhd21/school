@@ -3,6 +3,9 @@
 <h3>{{ assignment.title }}</h3>
 <p class="text-muted">المقرر: {{ course.title }}</p>
 <p style="white-space: pre-wrap">{{ assignment.description }}</p>
+{% if current_user.role == 'teacher' %}
+  <a class="btn btn-outline-primary" href="{{ url_for('assignments.manage_questions', assignment_id=assignment.id) }}">إدارة الأسئلة</a>
+{% endif %}
 
 {% if current_user.role == 'student' %}
   <form method="post" class="mt-3">
