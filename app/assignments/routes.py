@@ -3,7 +3,17 @@ from flask_login import login_required, current_user
 
 from . import assignments_bp
 from ..extensions import db
-from ..models import Assignment, Course, Enrollment, Submission, Role, Lesson
+from ..models import (
+    Assignment,
+    Course,
+    Enrollment,
+    Submission,
+    Role,
+    Lesson,
+    Question,
+    Choice,
+    SubmissionAnswer,
+)
 from ..services.question_generator import generate_questions_from_text
 
 
@@ -72,18 +82,59 @@ def assignment_detail(assignment_id):
     course = assignment.course
 
     if request.method == 'POST' and getattr(current_user, 'role', None) == Role.STUDENT:
-        content = request.form.get('content')
-        submission = Submission(assignment_id=assignment.id, student_id=current_user.id, content=content)
-        db.session.add(submission)
-        db.session.commit()
-        flash('تم إرسال الحل', 'success')
+        if assignment.questions:
+            submission = Submission(assignment_id=assignment.id, student_id=current_user.id)
+            db.session.add(submission)
+            db.session.flush()  # to get submission.id
+
+            num_correct = 0
+            total = 0
+            for q in assignment.questions:
+                total += 1
+                choice_id = request.form.get(f'q-{q.id}', type=int)
+                if not choice_id:
+                    continue
+                choice = Choice.query.filter_by(id=choice_id, question_id=q.id).first()
+                if not choice:
+                    continue
+                is_correct = bool(choice.is_correct)
+                if is_correct:
+                    num_correct += 1
+                db.session.add(SubmissionAnswer(
+                    submission_id=submission.id,
+                    question_id=q.id,
+                    choice_id=choice.id,
+                    is_correct=is_correct,
+                ))
+            # simple percentage grade
+            submission.grade = (num_correct / total * 100.0) if total > 0 else None
+            db.session.commit()
+            flash('تم إرسال الإجابات', 'success')
+        else:
+            content = request.form.get('content')
+            submission = Submission(assignment_id=assignment.id, student_id=current_user.id, content=content)
+            db.session.add(submission)
+            db.session.commit()
+            flash('تم إرسال الحل', 'success')
         return redirect(url_for('assignments.assignment_detail', assignment_id=assignment.id))
 
     submissions = []
+    submission_scores = {}
     if user_is_teacher():
         submissions = Submission.query.filter_by(assignment_id=assignment.id).all()
+        for s in submissions:
+            if s.answers:
+                correct = sum(1 for a in s.answers if a.is_correct)
+                total = len(assignment.questions)
+                submission_scores[s.id] = (correct, total)
 
-    return render_template('assignments/detail.html', assignment=assignment, course=course, submissions=submissions)
+    return render_template(
+        'assignments/detail.html',
+        assignment=assignment,
+        course=course,
+        submissions=submissions,
+        submission_scores=submission_scores,
+    )
 
 
 @assignments_bp.route('/generate-from-lesson/<int:lesson_id>', methods=['POST'])
@@ -116,9 +167,29 @@ def generate_assignment_from_lesson(lesson_id):
                 lines.append(f"   {marker} {opt}")
             lines.append('')
 
-    description = "\n".join(lines) if lines else 'لم يتم توليد أسئلة'
+    description = "\n".join(lines) if lines else 'تم توليد واجب تلقائياً من نص الدرس'
     assignment = Assignment(course_id=lesson.course_id, lesson_id=lesson.id, title=f"واجب تلقائي: {lesson.title}", description=description)
     db.session.add(assignment)
+    db.session.flush()
+
+    order = 1
+    for (q_text, answer) in tf:
+        q = Question(assignment_id=assignment.id, text=q_text, qtype='tf', order_index=order)
+        db.session.add(q)
+        db.session.flush()
+        # True first, False second
+        db.session.add(Choice(question_id=q.id, text='صواب', is_correct=bool(answer)))
+        db.session.add(Choice(question_id=q.id, text='خطأ', is_correct=not bool(answer)))
+        order += 1
+
+    for (q_text, options, correct_idx) in mcq:
+        q = Question(assignment_id=assignment.id, text=q_text, qtype='mcq', order_index=order)
+        db.session.add(q)
+        db.session.flush()
+        for idx, opt in enumerate(options):
+            db.session.add(Choice(question_id=q.id, text=opt, is_correct=(idx == correct_idx)))
+        order += 1
+
     db.session.commit()
     flash('تم إنشاء واجب تلقائي من الدرس', 'success')
     return redirect(url_for('assignments.assignment_detail', assignment_id=assignment.id))

@@ -76,6 +76,25 @@ class Assignment(db.Model):
     lesson = db.relationship('Lesson', backref='assignments')
 
 
+class Question(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    assignment_id = db.Column(db.Integer, db.ForeignKey('assignment.id'), nullable=False)
+    text = db.Column(db.Text, nullable=False)
+    qtype = db.Column(db.String(10), nullable=False, default='mcq')  # 'mcq' or 'tf'
+    order_index = db.Column(db.Integer, nullable=True)
+
+    assignment = db.relationship('Assignment', backref='questions')
+
+
+class Choice(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    question_id = db.Column(db.Integer, db.ForeignKey('question.id'), nullable=False)
+    text = db.Column(db.String(255), nullable=False)
+    is_correct = db.Column(db.Boolean, default=False)
+
+    question = db.relationship('Question', backref='choices')
+
+
 class Submission(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     assignment_id = db.Column(db.Integer, db.ForeignKey('assignment.id'), nullable=False)
@@ -86,6 +105,18 @@ class Submission(db.Model):
 
     assignment = db.relationship('Assignment', backref='submissions')
     student = db.relationship('User', backref='submissions')
+
+
+class SubmissionAnswer(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    submission_id = db.Column(db.Integer, db.ForeignKey('submission.id'), nullable=False)
+    question_id = db.Column(db.Integer, db.ForeignKey('question.id'), nullable=False)
+    choice_id = db.Column(db.Integer, db.ForeignKey('choice.id'), nullable=False)
+    is_correct = db.Column(db.Boolean, default=False)
+
+    submission = db.relationship('Submission', backref='answers')
+    question = db.relationship('Question')
+    choice = db.relationship('Choice')
 
 
 class Announcement(db.Model):
