@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <h3>إنشاء درس - {{ course.title }}</h3>
-<form method="post">
+<form method="post" enctype="multipart/form-data">
   <div class="mb-3">
     <label class="form-label">عنوان الدرس</label>
     <input name="title" class="form-control" required>
@@ -9,6 +9,10 @@
   <div class="mb-3">
     <label class="form-label">المحتوى</label>
     <textarea name="body" class="form-control" rows="6"></textarea>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">ملف PDF (اختياري)</label>
+    <input type="file" name="pdf" accept="application/pdf" class="form-control">
   </div>
   <div class="mb-3">
     <label class="form-label">الترتيب (اختياري)</label>

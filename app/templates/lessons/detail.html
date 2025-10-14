@@ -7,6 +7,9 @@
   </div>
   {% if current_user.role == 'teacher' %}
     <a class="btn btn-primary" href="{{ url_for('assignments.create_assignment_for_lesson', lesson_id=lesson.id) }}">إضافة واجب للدرس</a>
+    <form method="post" action="{{ url_for('assignments.generate_assignment_from_lesson', lesson_id=lesson.id) }}" class="d-inline ms-2">
+      <button class="btn btn-success">توليد واجب تلقائياً</button>
+    </form>
   {% endif %}
 </div>
 <div class="card">
@@ -14,6 +17,14 @@
     {{ lesson.body or 'لا يوجد محتوى' }}
   </div>
 </div>
+
+{% if lesson.pdf_filename %}
+<div class="mt-3">
+  <a class="btn btn-outline-secondary" href="{{ url_for('lessons.download_pdf', lesson_id=lesson.id) }}">تحميل ملف الدرس (PDF)</a>
+  <span class="text-muted ms-2">{{ lesson.pdf_filename }}</span>
+  
+</div>
+{% endif %}
 
 <div class="mt-4">
   <h5>واجبات الدرس</h5>

@@ -9,3 +9,5 @@ class Config:
     REMEMBER_COOKIE_DURATION = timedelta(days=14)
     SESSION_COOKIE_SECURE = False
     WTF_CSRF_ENABLED = True
+    UPLOAD_FOLDER = os.getenv('UPLOAD_FOLDER', os.path.join(os.getcwd(), 'uploads'))
+    MAX_CONTENT_LENGTH = int(os.getenv('MAX_CONTENT_LENGTH_MB', '16')) * 1024 * 1024

@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from . import assignments_bp
 from ..extensions import db
 from ..models import Assignment, Course, Enrollment, Submission, Role, Lesson
+from ..services.question_generator import generate_questions_from_text
 
 
 def user_is_teacher() -> bool:
@@ -83,6 +84,44 @@ def assignment_detail(assignment_id):
         submissions = Submission.query.filter_by(assignment_id=assignment.id).all()
 
     return render_template('assignments/detail.html', assignment=assignment, course=course, submissions=submissions)
+
+
+@assignments_bp.route('/generate-from-lesson/<int:lesson_id>', methods=['POST'])
+@login_required
+def generate_assignment_from_lesson(lesson_id):
+    if not user_is_teacher():
+        flash('صلاحيات غير كافية', 'warning')
+        return redirect(url_for('lessons.lesson_detail', lesson_id=lesson_id))
+
+    lesson = Lesson.query.get_or_404(lesson_id)
+    text = lesson.body or ''
+    if not text:
+        flash('لا يوجد نص في الدرس لتوليد الأسئلة', 'warning')
+        return redirect(url_for('lessons.lesson_detail', lesson_id=lesson.id))
+
+    tf, mcq = generate_questions_from_text(text, max_tf=5, max_mcq=5)
+    # Build description with simple markdown-like text
+    lines = []
+    if tf:
+        lines.append('أسئلة صواب/خطأ:')
+        for i, (q, answer) in enumerate(tf, 1):
+            lines.append(f"{i}. {q} (الإجابة: {'صواب' if answer else 'خطأ'})")
+        lines.append('')
+    if mcq:
+        lines.append('أسئلة اختيار من متعدد:')
+        for i, (q, options, correct_idx) in enumerate(mcq, 1):
+            lines.append(f"{i}. {q}")
+            for j, opt in enumerate(options):
+                marker = '*' if j == correct_idx else '-'
+                lines.append(f"   {marker} {opt}")
+            lines.append('')
+
+    description = "\n".join(lines) if lines else 'لم يتم توليد أسئلة'
+    assignment = Assignment(course_id=lesson.course_id, lesson_id=lesson.id, title=f"واجب تلقائي: {lesson.title}", description=description)
+    db.session.add(assignment)
+    db.session.commit()
+    flash('تم إنشاء واجب تلقائي من الدرس', 'success')
+    return redirect(url_for('assignments.assignment_detail', assignment_id=assignment.id))
 
 
 @assignments_bp.route('/submission/<int:submission_id>/grade', methods=['POST'])
