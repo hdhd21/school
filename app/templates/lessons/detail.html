@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3>{{ lesson.title }}</h3>
+    <div class="text-muted">المقرر: {{ course.title }}</div>
+  </div>
+  {% if current_user.role == 'teacher' %}
+    <a class="btn btn-primary" href="{{ url_for('assignments.create_assignment_for_lesson', lesson_id=lesson.id) }}">إضافة واجب للدرس</a>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="card-body">
+    {{ lesson.body or 'لا يوجد محتوى' }}
+  </div>
+</div>
+
+<div class="mt-4">
+  <h5>واجبات الدرس</h5>
+  <ul class="list-group">
+    {% for a in lesson.assignments %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span>{{ a.title }}</span>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('assignments.assignment_detail', assignment_id=a.id) }}">تفاصيل</a>
+      </li>
+    {% else %}
+      <li class="list-group-item">لا توجد واجبات لهذا الدرس</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

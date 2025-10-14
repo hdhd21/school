@@ -10,6 +10,17 @@
     <label class="form-label">الوصف</label>
     <textarea name="description" class="form-control" rows="4"></textarea>
   </div>
+  {% if lessons is defined %}
+  <div class="mb-3">
+    <label class="form-label">الدرس (اختياري)</label>
+    <select name="lesson_id" class="form-select">
+      <option value="">بدون ربط</option>
+      {% for l in lessons %}
+        <option value="{{ l.id }}" {% if selected_lesson_id == l.id %}selected{% endif %}>{{ l.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
   <button class="btn btn-success">حفظ</button>
 </form>
 {% endblock %}

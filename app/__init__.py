@@ -20,12 +20,14 @@ def create_app():
     from .dashboard.routes import dashboard_bp
     from .courses.routes import courses_bp
     from .assignments.routes import assignments_bp
+    from .lessons.routes import lessons_bp
     from .announcements.routes import announcements_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(courses_bp, url_prefix='/courses')
     app.register_blueprint(assignments_bp, url_prefix='/assignments')
+    app.register_blueprint(lessons_bp, url_prefix='/lessons')
     app.register_blueprint(announcements_bp, url_prefix='/announcements')
 
     @app.route('/health')

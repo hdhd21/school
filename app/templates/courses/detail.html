@@ -15,7 +15,18 @@
   {% endif %}
 </div>
 <div class="my-4">
+  <h5>الدروس</h5>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('lessons.list_lessons', course_id=course.id) }}">عرض جميع الدروس</a>
+  {% if current_user.role == 'teacher' %}
+    <a class="btn btn-sm btn-primary" href="{{ url_for('lessons.create_lesson', course_id=course.id) }}">إنشاء درس</a>
+  {% endif %}
+</div>
+
+<div class="my-4">
   <h5>الواجبات</h5>
   <a href="{{ url_for('assignments.list_assignments', course_id=course.id) }}">عرض جميع الواجبات</a>
+  {% if current_user.role == 'teacher' %}
+    <a class="btn btn-sm btn-primary" href="{{ url_for('assignments.create_assignment', course_id=course.id) }}">إنشاء واجب</a>
+  {% endif %}
 </div>
 {% endblock %}

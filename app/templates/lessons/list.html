@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>دروس المقرر: {{ course.title }}</h3>
+  {% if current_user.role == 'teacher' %}
+    <a class="btn btn-primary" href="{{ url_for('lessons.create_lesson', course_id=course.id) }}">إنشاء درس</a>
+  {% endif %}
+</div>
+<ul class="list-group">
+  {% for l in lessons %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        <strong>{{ l.title }}</strong>
+        {% if l.order_index is not none %}
+          <span class="badge text-bg-secondary">ترتيب: {{ l.order_index }}</span>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('lessons.lesson_detail', lesson_id=l.id) }}">تفاصيل</a>
+      </div>
+    </li>
+  {% else %}
+    <li class="list-group-item">لا توجد دروس بعد</li>
+  {% endfor %}
+</ul>
+{% endblock %}
